@@ -4,7 +4,7 @@ name: Oracle A1 Free VM Auto Retry
 on:
   workflow_dispatch:
   schedule:
-    - cron: "*/5 * * * *"
+    - cron: "0 */6 * * *"
 
 concurrency:
   group: oracle-a1-provisioning
@@ -16,7 +16,7 @@ permissions:
 jobs:
   provision:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 360
 
     steps:
       - name: Checkout repository
@@ -75,4 +75,5 @@ jobs:
           OCI_BOOT_VOLUME_GB: "100"
           OCI_DISPLAY_NAME: Free-Cloud-VM
           OCI_RETRY_INTERVAL: "120"
+          PYTHONUNBUFFERED: "1"
         run: python -u oci_a1_retry.py
