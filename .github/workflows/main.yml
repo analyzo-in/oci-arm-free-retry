@@ -1,0 +1,78 @@
+
+name: Oracle A1 Free VM Auto Retry
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "0 */6 * * *"
+
+concurrency:
+  group: oracle-a1-provisioning
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  provision:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: Prepare OCI credentials
+        env:
+          OCI_CONFIG: ${{ secrets.OCI_CONFIG }}
+          OCI_API_KEY: ${{ secrets.OCI_API_KEY }}
+        run: |
+          mkdir -p ~/.oci
+          python - <<'PY'
+          import os
+          import re
+          from pathlib import Path
+
+          config = os.environ["OCI_CONFIG"].strip() + "\n"
+          key_path = str(Path.home() / ".oci" / "oci_api_key.pem")
+
+          if re.search(r"(?m)^key_file\s*=", config):
+              config = re.sub(
+                  r"(?m)^key_file\s*=.*$",
+                  f"key_file={key_path}",
+                  config
+              )
+          else:
+              config += f"key_file={key_path}\n"
+
+          Path.home().joinpath(".oci", "config").write_text(config)
+          Path(key_path).write_text(
+              os.environ["OCI_API_KEY"].strip() + "\n"
+          )
+          Path(key_path).chmod(0o600)
+          PY
+
+      - name: Retry Oracle VM provisioning
+        env:
+          OCI_CONFIG_PATH: ~/.oci/config
+          OCI_COMPARTMENT_ID: ocid1.tenancy.oc1..aaaaaaaakoajeulkw64wwnlnxml3g5e7m27kpakdaawfnwgktntjbqvez6na
+          OCI_SUBNET_ID: ocid1.subnet.oc1.ap-mumbai-1.aaaaaaaa6jpvvvla2ee76p3esfyrtsu4eihryam6yan7zbuzcykrcp7xg3cq
+          OCI_IMAGE_ID: ocid1.image.oc1.ap-mumbai-1.aaaaaaaa4sogqgbnshyvaejsymmzrq424rjlxzp2rdmmi3dftvd4tiqvoifq
+          OCI_SSH_PUBLIC_KEY: ${{ secrets.OCI_SSH_PUBLIC_KEY }}
+          OCI_SHAPE: VM.Standard.A1.Flex
+          OCI_OCPUS: "2"
+          OCI_MEMORY_IN_GBS: "12"
+          OCI_BOOT_VOLUME_GB: "100"
+          OCI_DISPLAY_NAME: Free-Cloud-VM
+          OCI_RETRY_INTERVAL: "60"
+        run: python -u oci_a1_retry.py
