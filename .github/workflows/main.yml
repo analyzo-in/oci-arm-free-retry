@@ -4,7 +4,7 @@ name: Oracle A1 Free VM Auto Retry
 on:
   workflow_dispatch:
   schedule:
-    - cron: "0 */6 * * *"
+    - cron: "*/5 * * * *"
 
 concurrency:
   group: oracle-a1-provisioning
