@@ -74,5 +74,5 @@ jobs:
           OCI_MEMORY_IN_GBS: "12"
           OCI_BOOT_VOLUME_GB: "100"
           OCI_DISPLAY_NAME: Free-Cloud-VM
-          OCI_RETRY_INTERVAL: "60"
+          OCI_RETRY_INTERVAL: "120"
         run: python -u oci_a1_retry.py
